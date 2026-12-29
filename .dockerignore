@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.env
+.pytest_cache
+.DS_Store
+.local_register_cache.json
+__pycache__
+*.pyc
+docs/
+tests/
+scripts/
+supabase/
+*.pdf
+*.png

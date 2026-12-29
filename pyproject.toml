@@ -1,10 +1,11 @@
 [project]
 name = "asha-vani"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multilingual voice-to-register decision support and deterministic maternal triage pipeline for rural ASHA workers"
 readme = "README.md"
 authors = [
-    { name = "Abhinav Mucharla", email = "abhinavmucharla27@gmail.com" }
+    { name = "Abhinav Mucharla", email = "abhinavmucharla27@gmail.com" },
+    { name = "Pranav Raj Galipalli", email = "galipallipranavraj@gmail.com" },
 ]
 requires-python = ">=3.13"
 dependencies = [
@@ -22,7 +23,7 @@ dependencies = [
 asha-vani = "asha_vani:main"
 
 [build-system]
-requires = ["uv_build>=0.12.5,<0.13.0"]
+requires = ["uv_build>=0.12.5,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]

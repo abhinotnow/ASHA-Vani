@@ -49,7 +49,6 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 _SIMULATOR_HTML_PATH = Path(__file__).resolve().parent / "voice" / "simulator.html"
 _SIMULATOR_FURROW_HTML_PATH = Path(__file__).resolve().parent / "voice" / "simulator_furrow.html"
-_SOLUTION_PITCH_HTML_PATH = Path(__file__).resolve().parents[2] / "docs" / "solution_pitch.html"
 
 # In-memory WAV cache so identical prompts (greeting, follow-ups, repeats) cost 0 extra Gnani credits
 _TTS_WAV_CACHE: dict[str, bytes] = {}
@@ -265,34 +264,26 @@ def synthesize_tts_wav(
     return Response(content=wav_bytes, media_type="audio/wav")
 
 
-@app.get("/", response_class=HTMLResponse)
 @app.get("/simulator", response_class=HTMLResponse)
 async def serve_simulator() -> HTMLResponse:
-    """Serve the 75% PHC Register + 25% Nokia Feature-Phone Simulator workspace."""
+    """Serve the classic 75% PHC Register + 25% Nokia Feature-Phone Simulator workspace."""
     if _SIMULATOR_HTML_PATH.exists():
         return HTMLResponse(_SIMULATOR_HTML_PATH.read_text(encoding="utf-8"))
     return HTMLResponse("<h1>Simulator HTML not found in src/asha_vani/voice/simulator.html</h1>", status_code=404)
 
 
+@app.get("/", response_class=HTMLResponse)
 @app.get("/furrow", response_class=HTMLResponse)
 @app.get("/simulator/furrow", response_class=HTMLResponse)
 @app.get("/simulator-furrow", response_class=HTMLResponse)
 async def serve_simulator_furrow() -> HTMLResponse:
-    """Serve the Hallmark Furrow edition of the ASHA-Vani Field Register & Nokia Simulator workspace."""
+    """Serve the Furrow Field Register & Nokia Simulator workspace."""
     if _SIMULATOR_FURROW_HTML_PATH.exists():
         return HTMLResponse(_SIMULATOR_FURROW_HTML_PATH.read_text(encoding="utf-8"))
     return HTMLResponse(
         "<h1>Furrow Simulator HTML not found in src/asha_vani/voice/simulator_furrow.html</h1>",
         status_code=404,
     )
-
-
-@app.get("/pitch", response_class=HTMLResponse)
-async def serve_solution_pitch() -> HTMLResponse:
-    """Serve the 1-Page A4 Solution Pitch document."""
-    if _SOLUTION_PITCH_HTML_PATH.exists():
-        return HTMLResponse(_SOLUTION_PITCH_HTML_PATH.read_text(encoding="utf-8"))
-    return HTMLResponse("<h1>Solution pitch HTML not found in docs/solution_pitch.html</h1>", status_code=404)
 
 
 class OfficerLoginRequest(BaseModel):

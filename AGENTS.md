@@ -6,7 +6,7 @@ This file is the single structural map for coding agents (Antigravity, Claude Co
 
 ## 1. What ASHA-Vani Is (and Is Not)
 
-- **What it is:** A voice-first decision-support & early-warning pipeline for rural Indian ASHA workers. The ASHA dials in from a basic feature phone (simulated Nokia in demo) and speaks Hindi/Hinglish. The system streams speech through **Gnani Prisma STT**, extracts structured register fields with an LLM (**Groq Llama 3.3 70B**, 8B fallback), runs a **deterministic clinical rule engine (R1–R8)**, speaks a digit-by-digit **confirm-back** via **Gnani Timbre TTS**, and pushes turn-by-turn structured updates to the **PHC Clinic Register Console**.
+- **What it is:** A voice-first decision-support & early-warning pipeline for rural Indian ASHA workers. The ASHA dials in from a basic feature phone (Exotel AgentStream PSTN or simulated Nokia handset) and speaks Hindi, Tamil, or Telugu (including Hinglish/Tanglish/Telglish). The system streams speech through **Gnani Prisma v3.0 STT**, extracts structured register fields with **Gnani Evon v3.3 (`30B-A3B`)** (with automatic **Groq Llama 3.3 70B / 3.1 8B** and deterministic regex failover), runs a **deterministic clinical rule engine (R1–R8)**, speaks a digit-by-digit **confirm-back** via **Gnani Timbre v2.5 TTS**, and pushes turn-by-turn structured updates to the **PHC Clinic Register Console**.
 - **What it is NOT:** An autonomous doctor, a diagnosis engine, or an automatic ambulance dispatcher.
   - **The LLM extracts; deterministic code decides.** The model never assigns risk.
   - **Refuse to guess:** Hard-limit validation failures (`ERROR`) are cleared to `None` and routed to a repeat prompt—never stored.
@@ -21,8 +21,8 @@ Do **not** edit the other person's files without coordinating first.
 
 | Owner | Files / Directories | Responsibility |
 |---|---|---|
-| **Person B (Logic, Data & Graph)** | `src/asha_vani/schemas.py`<br>`src/asha_vani/validation.py`<br>`src/asha_vani/triage.py`<br>`src/asha_vani/graph.py`<br>`tests/test_validation.py`<br>`tests/test_triage.py`<br>`docs/person-b-build.md` | Shared Pydantic schemas, hard/soft range validation, deterministic rule engine (`R1–R8`), LangGraph conversation state machine (`call_graph`), LLM extraction node, and Supabase persistence. |
-| **Person A (Voice, Session & Simulator)** | `src/asha_vani/voice/audio.py`<br>`src/asha_vani/voice/events.py`<br>`src/asha_vani/voice/turn_runner.py`<br>`src/asha_vani/voice/stt.py`<br>`src/asha_vani/voice/tts.py`<br>`src/asha_vani/voice/session.py`<br>`src/asha_vani/voice/simulator.html`<br>`src/asha_vani/server.py`<br>`tests/test_voice.py`<br>`docs/person-a-build.md` | 8 kHz PCM16 / 300–3400 Hz / $\mu$-law / 1024-byte audio conditioning, Gnani Prisma STT & Timbre TTS clients, `CallSession` queues, half-duplex speaker muting, `"over"` + pause end-of-utterance detection, FastAPI WebSockets, and the 75/25 PHC Register + Nokia Simulator workspace. |
+| **Person B (Logic, Data & Graph)** | `src/asha_vani/schemas.py`<br>`src/asha_vani/validation.py`<br>`src/asha_vani/triage.py`<br>`src/asha_vani/graph.py`<br>`src/asha_vani/extraction.py`<br>`src/asha_vani/persistence.py`<br>`src/asha_vani/voice/exotel.py`<br>`tests/test_validation.py`<br>`tests/test_triage.py`<br>`tests/test_graph_flow.py`<br>`tests/test_persistence.py`<br>`tests/test_exotel_protocol.py` | Shared Pydantic schemas, hard/soft range validation, deterministic rule engine (`R1–R8`), LangGraph conversation state machine (`call_graph`), structured extraction, Supabase persistence, and Exotel AgentStream protocol. |
+| **Person A (Voice, Session & Simulator)** | `src/asha_vani/voice/audio.py`<br>`src/asha_vani/voice/events.py`<br>`src/asha_vani/voice/turn_runner.py`<br>`src/asha_vani/voice/stt.py`<br>`src/asha_vani/voice/tts.py`<br>`src/asha_vani/voice/session.py`<br>`src/asha_vani/voice/simulator.html`<br>`src/asha_vani/voice/simulator_furrow.html`<br>`src/asha_vani/server.py`<br>`tests/test_voice.py`<br>`tests/test_language.py`<br>`tests/test_multilingual_flow.py` | 8 kHz PCM16 / 300–3400 Hz / $\mu$-law / 1024-byte audio conditioning, EnergyVAD, Gnani Prisma STT & Timbre TTS clients, `CallSession` queues, half-duplex speaker muting, `"over"` + pause end-of-utterance detection, FastAPI WebSockets, and the 75/25 Furrow PHC Register + Nokia Simulator workspace. |
 | **Shared / Root** | `AGENTS.md`, `README.md`, `pyproject.toml`, `src/asha_vani/language/`, `data/asha_workers.json` | Project-wide rules, system connection map, dependency manifest, locale files (`hi`/`ta`/`te`), ASHA worker phone registry, and language routing. |
 
 ---
@@ -85,11 +85,10 @@ flowchart LR
 
 ---
 
-## 5. Knowledge Graph Navigation (`graphify`)
+## 5. Additional Documentation
 
-This repository uses **Graphify** (`graphify-out/`) to keep an up-to-date AST & semantic knowledge graph of all code and documentation:
-- Read `graphify-out/GRAPH_REPORT.md` first for god nodes, community clusters, and structural links.
-- Interactive graph visualization: `graphify-out/graph.html`.
-- Machine-readable graph: `graphify-out/graph.json`.
-- To refresh after adding modules: run `graphify update .` (or `/graphify .`).
+- `docs/furrow-design.md` — Furrow field-records UI design specification.
+- `docs/evon-kaggle-setup.md` — Hosting Gnani Evon v3.3 (`30B-A3B`) on Kaggle 2× T4 GPUs.
+- `docs/exotel-setup.md` — Exotel AgentStream PSTN WebSocket configuration.
+- `docs/FUTURE_ROADMAP_AND_SCALING.md` — Pan-India language and village deployment roadmap.
 

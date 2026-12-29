@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: asha-vani
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GNANI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_FALLBACK_MODEL
+        value: llama-3.1-8b-instant

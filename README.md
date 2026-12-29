@@ -1,164 +1,170 @@
-# ASHA-Vani
+<h1 align="center">ASHA-Vani</h1>
 
-**Multilingual Voice-to-Register Decision Support & Early-Warning System for Rural Healthcare**  
-*Built with **Gnani.ai** (`Prisma v3.0 STT` · `Evon v3.3` · `Timbre v2.5 TTS`) for the **Great Indian AI Internship Challenge***
+<p align="center">
+  A voice-first clinical intake and maternal early-warning system that lets rural Indian health workers file patient records from any basic 2G feature phone.
+</p>
 
-📄 **[View / Download One-Page Solution Pitch (A4 PDF)](./ASHA-Vani_Solution_Pitch_A4.pdf)** · 📖 **[Read Full Pitch Summary](./SOLUTION_PITCH.md)**
+<p align="center">
+  <strong>Winner, Two-Person Army Award (Social Awards)</strong> at the Gnani.ai Great Indian AI Internship Challenge<br />
+  Built by <a href="https://github.com/abhinotnow">Abhinav Mucharla</a> and <a href="https://github.com/pranavrajgali">Pranav Raj Galipalli</a>
+</p>
 
-![ASHA-Vani One-Page Solution Pitch](./ASHA-Vani_Solution_Pitch.png)
+<p align="center">
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7526618935253766145/"><strong>Watch Demo Video</strong></a> ·
+  <a href="./ASHA-Vani_Solution_Pitch_A4.pdf">One-Page Pitch (PDF)</a> ·
+  <a href="#what-a-call-looks-like">Sample Call</a> ·
+  <a href="#how-it-fits-together">Architecture</a> ·
+  <a href="#run-locally">Run Locally</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/abhinotnow/ASHA-Vani/actions/workflows/ci.yml">
+    <img src="https://github.com/abhinotnow/ASHA-Vani/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="./ASHA-Vani_Solution_Pitch_A4.pdf">
+    <img src="./ASHA-Vani_Solution_Pitch.png" alt="ASHA-Vani One-Page Solution Pitch" width="760" />
+  </a>
+</p>
+
+> **Note on live phone calling:** Real phone-number dialing (via Exotel) is currently offline because our hackathon telephony trial expired. The full web workspace—a simulated Nokia handset paired with the live clinic dashboard—still runs end-to-end with your browser mic, keypad, or typed input.
 
 ---
 
-## 1. The Problem & Why Voice Matters
+## Why we built this
 
-Nearly **one million ASHA workers** are the first point of contact for maternal and rural family healthcare across Indian villages. Yet visit notes still start in handwritten paper registers and are batch-digitized days or weeks later, while mobile health apps assume smartphone ownership, usable cellular data, and vernacular typing fluency. When an ASHA detects a maternal warning sign or abnormal vital during a doorstep visit, the Primary Health Centre (PHC) Medical Officer should know while the visit is still fresh.
+Across rural India, nearly a million **ASHA workers** (government-trained community health workers) go door-to-door checking on pregnant women—taking blood pressure, checking hemoglobin, and watching for danger signs. Today, those visits are written down in paper notebooks and entered into government portals days or weeks later. Smartphone health apps don't fix this because many field workers use basic feature phones, have patchy mobile data, or don't type comfortably in vernacular scripts.
 
-**ASHA-Vani** turns any basic **2G feature phone** into a zero-typing, voice-verified clinical register and early-warning pipeline. An ASHA worker dials in from the field and speaks naturally in **Hindi, Tamil, or Telugu** (including code-mixed **Hinglish, Tanglish, and Telglish**), or uses keypad DTMF digits. Throughout the call, the system enforces a single clinical safeguard: **the LLM extracts; deterministic code decides.**
+By the time a clinic doctor sees a dangerous reading on paper, the visit is old news.
 
----
+**ASHA-Vani** lets an ASHA worker dial a phone number from a basic 2G handset and simply talk in **Hindi, Tamil, or Telugu** (including mixed Hinglish, Tanglish, or Telglish). Within seconds, her spoken notes become a structured, risk-screened entry on the local Primary Health Centre (PHC) dashboard.
 
-## 2. Powered by the Gnani.ai Stack
+Building a voice demo is easy; making one safe enough for rural maternal screening comes down to three engineering problems:
 
-| Gnani Model | Role in ASHA-Vani | How It Works |
-|---|---|---|
-| **Gnani Prisma v3.0 STT** | Real-Time Multilingual ASR | Streams 8 kHz telephony audio (`1024`-byte / `64 ms` frames) with `indic-auto` language identification across **Hindi (`hi-IN`)**, **Tamil (`ta-IN`)**, and **Telugu (`te-IN`)**, preserving mixed rural dialects. |
-| **Gnani Evon v3.3 (`30B-A3B`)** | Structured Clinical Extraction | Parses spoken speech (e.g., *"dedh sau by pachhanave"* → `150/95`) with `enable_thinking=False` for low-latency turns after pre-LLM PII redaction (phones & Aadhaar), normalizing names and villages into **English Title Case** with automatic Groq & regex failover. |
-| **Gnani Timbre v2.5 TTS** | Native Confirm-Back Readback | Speaks captured vitals back digit-by-digit in the worker's own language (`Poorvi` Hindi, `Asmita` Tamil, `Suhana` Telugu) using cached fixed prompts and an anti-echo half-duplex speaker gate. |
+1. **You cannot let an LLM make medical decisions.** Language models are great at understanding messy, code-mixed speech (*"BP dedh sau by pachhanave"* → `150/95`), and terrible at being trusted with clinical thresholds. We split the job strictly: **the LLM only extracts facts; deterministic Python rules decide risk.** If a reading is impossible (like blood pressure `95/150`), the system refuses to guess or silently swap the numbers—it clears both values and asks her to repeat them.
+2. **Real rural phone calls are noisy and echo-prone.** On cheap phones and speakerphones, the system's own spoken replies bleed right back into the microphone and trigger fake turns. We built a half-duplex audio gate that mutes incoming mic audio while the system is speaking (plus a 200 ms tail buffer) and tracks voice energy so workers aren't cut off when they pause mid-sentence.
+3. **Workers speak mixed languages and share phones.** Registered callers are greeted by name in their own language automatically via caller ID. If someone calls from an unknown or shared phone, the system opens with a trilingual greeting (*"Namaste! Vanakkam! Namaskaram!"*), asks for her 3-digit worker ID, auto-detects her language, and lets her switch languages anytime by pressing `9` on the keypad.
 
 ---
 
-## 3. How a Call Becomes a Verified PHC Record
+## What a call looks like
+
+Here is an actual 3-turn trace through the pipeline (running offline with zero external API calls). Notice how the system handles a phone number in the transcript, an inverted blood pressure reading, spoken Hindi numbers, and human confirmation:
+
+1. **Worker speaks (Turn 1):**
+   > *"Rampur se सुनीता देवी, pati Rakesh Kumar, 32 hafte, BP 95 by 150, Hb 6.4, tez sar dard aur dhundhla dikh raha, phone 9876543210 over"*
+   - Before any model sees the text, the phone number is scrubbed out (`[REDACTED_PHONE]`) and the Devanagari name is normalized to `"Sunita Devi"`.
+   - Validation catches that `95/150` is inverted (`systolic <= diastolic`), clears **both** BP numbers instead of guessing, and asks for BP again.
+   - Even without BP, the rule engine immediately flags **`URGENT`** from low hemoglobin (`6.4 g/dL`) plus severe headache and blurred vision, and pushes an `UNVERIFIED (In Call)` alert to the clinic dashboard right away.
+   - **System replies:** *"Screening URGENT hai, kripya PHC team se jaldi sampark karein. Kripya BP ke dono number dobara batayein."*
+
+2. **Worker repeats BP in spoken Hindi (Turn 2):**
+   > *"BP dedh sau by pachhanave over"*
+   - `"dedh sau"` / `"pachhanave"` normalizes to `150/95` and merges onto the same visit.
+   - The deterministic rules upgrade the visit to **`CRITICAL`** (high BP paired with preeclampsia warning signs).
+   - **System reads back every captured field** and asks: *"Screening CRITICAL hai. Kya yeh jaankari sahi hai?"*
+
+3. **Worker confirms (Turn 3):**
+   > *"Haan bilkul sahi hai"*
+   - The record flips from **`UNVERIFIED`** to **`VERIFIED`** on the clinic dashboard, and the system asks if she has another patient to log on the same call.
+
+---
+
+## How it fits together
 
 ```mermaid
-flowchart TD
-  Dial["ASHA Dials In\n(Registered Phone or Unknown / Shared Handset)"] --> Route{"Caller ID in Registry?"}
-
-  Route -- "Yes (Registered)" --> RegGreet["Native Language Welcome\n'Namaste Sunita didi (ASHA-001)...'\nLanguage Locked"]
-  Route -- "No (Unknown / Auto-Detect)" --> AutoGreet["Trilingual Welcome Greeting\n'Namaste! Vanakkam! Namaskaram!'\nPrompt for 3-Digit ASHA ID"]
-
-  AutoGreet --> IDConfirm{"ASHA ID Input\n(Spoken or DTMF Keypad)"}
-  IDConfirm --> IDVerified["Worker Profile Verified\nLanguage Auto-Detected (Prisma v3.0 indic-auto)\nQueued in pending_phone_links for MO"]
-
-  RegGreet --> Intake["Clinical Intake Turn\n(Name, Weeks, BP, Hb, Symptoms)"]
-  IDVerified --> Intake
-
-  Intake --> VAD["Real-Time Audio VAD (EnergyVAD)\nRMS Energy Monitoring · Anti-Cutoff Gate\nOnly Yields on Speech End or 'Over'"]
-
-  VAD --> STT["Gnani Prisma v3.0 Streaming STT\n(8 kHz PCM16 · 1024-byte frames · Bandpass Filter)"]
-  STT --> LLM["Gnani Evon v3.3 (30B-A3B) Extraction\nPre-LLM PII Redaction · enable_thinking=False\nGroq Llama 3.3 + Regex Failover"]
-  LLM --> Val["Hard/Soft Clinical Validation\n(Range Checks & BP Consistency)"]
-  Val --> Rules["Deterministic Clinical Engine (R1–R8)\nROUTINE · URGENT · CRITICAL"]
-  Rules --> HalfDuplex["Strict Half-Duplex Handover\nDigit-by-Digit Spoken Readback (Gnani Timbre v2.5)\nMic Muted + 200ms Tail"]
-  HalfDuplex --> Register["Live PHC Clinical Register & Inspection Sheet\nContinuous Full-Call Mixed Audio Recording"]
+flowchart LR
+  Caller["ASHA Worker\n2G Phone (Exotel, Offline)\nor Browser Nokia UI (/)"] --> Audio["Audio Conditioning & Gate\n8 kHz telephony audio\nNoise/VAD · Half-duplex mute"]
+  Audio --> STT["Speech-to-Text\nGnani Prisma v3.0\n(Browser mic / typed fallback)"]
+  STT --> Extract["Fact Extraction\nPII redaction · Transliteration\nEvon v3.3 → Groq → Regex"]
+  Extract --> Engine["Clinical State Machine\nRange validation (no guessing)\n9 deterministic triage rules (R1–R8)"]
+  Engine --> TTS["Spoken Readback\nGnani Timbre v2.5\n(Browser TTS fallback)"]
+  TTS --> Caller
+  Engine --> Dashboard["PHC Clinic Dashboard\nLive table · Turn inspector\nUNVERIFIED → VERIFIED"]
 ```
 
-1. **Multilingual Auto-Detect & Code-Mixed Speech (`Hindi`, `Tamil`, `Telugu` + Keypad `9`):** Unknown or shared phones receive a warm trilingual greeting (*"Namaste! Vanakkam! Namaskaram!"*), resolve the caller's active language automatically via `indic-auto`, handle **Hinglish / Tanglish / Telglish** seamlessly, and allow mid-call language switching anytime via **Keypad `9`**.
-2. **ASHA Worker ID & Shared-Phone Verification:** Registered callers are greeted by name from Supabase (`asha_workers` / `asha_worker_phones`), while unrecognized handsets authenticate with a spoken or keypad **3-digit ASHA ID** and queue new numbers in `pending_phone_links` for PHC Medical Officer approval.
-3. **Energy-Based VAD & Half-Duplex Anti-Echo Audio:** Real-time RMS energy monitoring (`EnergyVAD`) ensures speakers are never cut off mid-sentence; TTS playback locks the incoming mic plus a **200 ms acoustic tail guard**, while saving an uncompressed **8 kHz WAV recording** of the entire call for PHC audit playback.
-4. **Human-in-the-Loop Clinical Safety (`UNVERIFIED` -> `VERIFIED`):** Impossible readings fail hard validation and prompt a targeted spoken repeat rather than guessing. High-risk visits appear immediately on the PHC Register marked `UNVERIFIED (In Call)` and flip to `VERIFIED` only after the worker confirms the spoken readback aloud.
+### The Gnani.ai voice & language stack
+
+| Model | What it does here | Why we used it |
+|---|---|---|
+| **Gnani Prisma v3.0** | Streaming speech-to-text | Handles 8 kHz phone-quality audio and automatic language detection across Hindi, Tamil, and Telugu without breaking on code-mixed speech. |
+| **Gnani Evon v3.3 (`30B-A3B`)** | Structured field extraction | Turns spoken numbers and regional symptom phrases into typed JSON (with thinking disabled for fast call turns), backed by automatic Groq and regex failover. |
+| **Gnani Timbre v2.5** | Spoken confirm-back | Reads captured vitals back naturally in regional voices (`Poorvi` Hindi, `Asmita` Tamil, `Suhana` Telugu) so workers can catch mistakes before saving. |
+
+*Note on clinical scope: The 9 screening rules (`R1–R8`) cover severe hypertension, preeclampsia warning signs, severe anemia, bleeding, convulsions, preterm labour, and reduced fetal movement. They are draft screening rules meant for decision support and require clinician sign-off—the system never diagnoses.*
 
 ---
 
-## 4. Future Prospects & Rural Scalability
+## Trade-offs & bugs we hit
 
-📘 **[Read the Full Future Roadmap & Village Deployment Spec (docs/FUTURE_ROADMAP_AND_SCALING.md)](./docs/FUTURE_ROADMAP_AND_SCALING.md)**
-
-- **Expansion to All 10 Gnani Indian Languages:** Drop-in JSON locale files (`src/asha_vani/language/locales/`) allow Hindi, Tamil, and Telugu support to expand cleanly across Kannada, Malayalam, Marathi, Bengali, Gujarati, and Punjabi without touching core clinical code.
-- **Whole-Village Household & Medicine Kit Tracking:** Branch voice intake across household demographics and track doorstep supplies (IFA iron tablets, ORS packets, Zinc, Calcium, and TT injections) linked to the household caretaker, triggering automated PHC pharmacy restock alerts.
-- **Automated Monthly Due-Lists & Home-Based Newborn Care (HBNC):** Auto-compile upcoming monthly ANC checkup and child vaccination due-lists while extending screening workflows to 6-visit neonatal danger signs.
-- **Cluster PHC Deployment & Two-Way SMS Receipts:** Centralize monitoring so one PHC console serves 10–25 villages (20,000–30,000 rural residents), while every confirmed call triggers an automatic local-script SMS receipt for ASHA performance-linked incentives.
+- **Refusing to auto-swap inverted blood pressure (`95/150`):** Our first instinct was to just take `max` as systolic and `min` as diastolic. We realized that silently hides misheard digits—`95/150` could easily be a misheard `195/105`. Clearing both values and forcing a 3-second repeat is much safer.
+- **Replacing Python 3.13's removed `audioop` module:** Python 3.13 dropped `audioop` from the standard library, and pulling in heavy C audio libraries bloats installs and containers. We wrote the 8 kHz telephone bandpass filter, G.711 μ-law codec (with a 256-entry lookup table), resampler, SNR noise mixer, and energy-based voice activity detector in pure Python stdlib ([`audio.py`](./src/asha_vani/voice/audio.py)).
+- **Breaking TTS-to-STT echo loops:** During live speakerphone tests, the system's own Hindi readback kept feeding back into the mic and starting phantom turns. Fixing it required tracking real-time playback duration on the server, muting incoming mic frames for the entire utterance plus a 200 ms acoustic tail, and draining stale frames from the queue on turn boundaries.
+- **Surviving flaky hackathon infrastructure:** Free GPU tunnels drop, LLM APIs rate-limit, and cloud databases time out mid-demo. Extraction automatically chains **Gnani Evon v3.3 → Groq Llama 3.3 70B / 3.1 8B → local regex**, and persistence falls back to a local JSON cache for 120 seconds if Supabase is unreachable—so a live call never crashes.
+- **Catching a retired SDK default:** The `gnani-vachana` SDK defaulted to `timbre-v2.0`, which returned HTTP `400` in live calls. We explicitly pin `timbre-v2.5` and fail fast if `timbre-v2.0` is ever requested.
 
 ---
 
-## 5. Quick Start
+## Run locally
 
-### Prerequisites
-- Python **3.13+**
-- [`uv`](https://docs.astral.sh/uv/) package manager
+Everything runs locally with **zero API keys** out of the box (using the offline regex extractor, browser speech/typed fallback, and 12 seeded ASHA worker profiles across 6 Indian states):
 
-### 1. Install Dependencies & Run Tests
-```bash
+```sh
+# Install dependencies (requires Python 3.13+ and uv)
 uv sync
+
+# Run the full test suite (100 offline tests)
 uv run pytest
-```
-*Verified test suite: **100 passing tests**.*
 
-### 2. Configure Model & Database Services
-
-Copy `.env.example` to `.env` and fill in your credentials (see [docs/evon-kaggle-setup.md](./docs/evon-kaggle-setup.md) to host **Gnani Evon v3.3** on free Kaggle `2× T4` GPUs):
-```env
-# Gnani Speech APIs
-GNANI_API_KEY=your_gnani_vachana_api_key
-
-# Gnani Evon v3.3 LLM Extraction (Primary OpenAI-compatible /v1 endpoint)
-EVON_BASE_URL=
-EVON_API_KEY=EMPTY
-EVON_MODEL=gnani/gnani-evon-v3.3-30B-A3B
-EVON_TIMEOUT_S=8.0
-
-# Groq LLM Extraction (Automatic Fallback)
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=llama-3.3-70b-versatile
-GROQ_FALLBACK_MODEL=llama-3.1-8b-instant
-
-# Supabase Persistence (Optional - falls back to local JSON cache)
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-```
-
-Seed the Pan-India ASHA worker phone registry (runs with `data/asha_workers.json` offline if Supabase isn't set):
-```bash
-uv run python scripts/seed_asha_workers.py
-```
-
-### 3. Launch the Live Voice Server & Workspace
-```bash
+# Start the server
 uv run asha-vani
 ```
-Open **`http://127.0.0.1:8000/simulator/furrow`**:
-- **Left 75% — PHC Clinical Register:** Priority-sorted triage feed, village filters, 1-click referral action slips, and a slide-over turn inspector with full-call WAV playback.
-- **Right 25% — Nokia Feature Phone Simulator:** Quick language chips (`🌐 Auto`, `हिन्दी`, `தமிழ்`, `తెలుగు`), real-time mic capture with VAD meter (`Mic: [▮▮▮·] XX%`), rural line noise modes (`Clean`, `15 dB`, `5 dB SNR`), and a live DTMF keypad (`9` switches language, `#` sends turns).
 
----
+Open **`http://127.0.0.1:8000/`** to use the PHC Register + Nokia Simulator (or **`/docs`** for the FastAPI Swagger UI). Press **Call**, then either speak into your mic, click **Send turn** to type an utterance, or tap the keypad (`9` switches language, `150*95` enters BP, `#` sends).
 
-## 6. Repository Structure
+### Optional API keys (`.env`)
 
-```text
-ASHA-Vani/
-├── AGENTS.md                        # System map, module ownership & edge-case invariants
-├── ASHA-Vani_Solution_Pitch_A4.pdf  # One-page A4 Solution Pitch (PDF)
-├── ASHA-Vani_Solution_Pitch.png     # One-page A4 Solution Pitch (PNG preview)
-├── SOLUTION_PITCH.md                # Concise solution pitch summary
-├── data/
-│   └── asha_workers.json            # Seeded Pan-India ASHA worker & phone routing registry
-├── docs/
-│   ├── FUTURE_ROADMAP_AND_SCALING.md # Full Pan-India & village deployment scaling spec
-│   ├── evon-kaggle-setup.md         # Free Kaggle 2x T4 hosting runbook for Gnani Evon v3.3
-│   ├── exotel-setup.md              # Exotel AgentStream PSTN setup guide
-│   ├── furrow-design.md             # Furrow field-records design system spec
-│   ├── locale_review_sheet.md       # Native-speaker review sheet for HI/TA/TE prompts
-│   ├── solution_pitch.html          # Printable HTML one-page pitch
-│   └── solution_pitch.tex           # LaTeX source for one-page pitch
-├── scripts/
-│   └── seed_asha_workers.py         # Upsert ASHA worker profiles & phone links into Supabase
-├── src/asha_vani/
-│   ├── __init__.py
-│   ├── extraction.py                # Gnani Evon v3.3 + Groq/regex failover, PII redaction & transliteration
-│   ├── schemas.py                   # Pydantic models (ExtractedVisit, ValidationResult, TriageResult)
-│   ├── validation.py                # Hard/soft clinical range & BP consistency checks
-│   ├── triage.py                    # Deterministic maternal danger-sign rule engine (R1–R8)
-│   ├── graph.py                     # LangGraph per-turn state machine (call_graph)
-│   ├── persistence.py               # Supabase + local disk cache persistence
-│   ├── server.py                    # FastAPI + WebSocket server (/simulator, /furrow, /ws/call, /ws/console)
-│   ├── language/                    # Pan-India locale registry, caller-ID routing & HI/TA/TE JSONs
-│   └── voice/                       # Audio conditioning, EnergyVAD, Gnani Prisma/Timbre, CallSession
-└── tests/                           # 100 unit & integration tests (validation, triage, voice, Exotel, locales)
+Copy `.env.example` to `.env` if you want to enable cloud models:
+
+| Env Var(s) | What it enables |
+|---|---|
+| `GNANI_API_KEY` | Live Gnani Prisma v3.0 STT and Timbre v2.5 TTS in the browser simulator (auto-falls back to browser speech if unset or out of credits). |
+| `GROQ_API_KEY` | Free-tier LLM extraction (`llama-3.3-70b-versatile` with `8b` fallback) for better code-mixed speech handling. |
+| `EVON_BASE_URL` | Optional self-hosted Gnani Evon v3.3 endpoint (see [`docs/evon-kaggle-setup.md`](./docs/evon-kaggle-setup.md)). |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Cloud Postgres persistence instead of the local JSON fallback. |
+| `EXOTEL_*`, `PUBLIC_BASE_URL` | Real phone-number bridge over `/ws/exotel` (see [`docs/exotel-setup.md`](./docs/exotel-setup.md); requires an active Exotel account). |
+
+### Docker / Render
+
+```sh
+docker build -t asha-vani .
+docker run -p 8000:8000 asha-vani
 ```
 
+A free-tier [`render.yaml`](./render.yaml) blueprint is included for one-click deployment on Render.
+
 ---
 
-## Powered by Gnani.ai
+## Repo layout
 
-Built with **Gnani Prisma v3.0 STT**, **Gnani Evon v3.3 (`30B-A3B`) LLM**, and **Gnani Timbre v2.5 TTS** for the **Gnani.ai Great Indian AI Internship Challenge**.
+```text
+├── src/asha_vani/
+│   ├── server.py         # FastAPI app, REST endpoints & WebSockets (/ws/call, /ws/console, /ws/exotel)
+│   ├── graph.py          # Multi-turn LangGraph conversation state machine
+│   ├── extraction.py     # PII redaction, transliteration & Evon → Groq → regex failover
+│   ├── validation.py     # Hard/soft vital bounds & BP consistency checks
+│   ├── triage.py         # Deterministic maternal screening rules (R1–R8)
+│   ├── persistence.py    # Supabase persistence with automatic local cache fallback
+│   ├── language/         # Caller-ID routing, worker registry & Hindi/Tamil/Telugu locales
+│   └── voice/            # Pure-Python audio DSP, half-duplex session manager & Furrow UI
+├── tests/                # 100 offline unit & integration tests
+├── data/                 # Seeded Pan-India ASHA worker registry (12 workers, 6 states)
+├── docs/                 # Scaling roadmap, Furrow UI spec, Exotel & Kaggle Evon guides
+├── .github/workflows/    # GitHub Actions CI
+├── Dockerfile            # Non-root Python 3.13 container
+└── render.yaml           # Render deployment blueprint
+```
 
-`#GreatIndianAIInternshipChallenge` `#GreatIndianInternship` `#GnaniAI` `#BuildForIndia` `#AIForStudents` `#VoiceAI` `#SovereignAI`
+For where we'd take this in production (expanding to all 10 Gnani Indian languages, household medicine-kit tracking, and cluster PHC deployments), see [`docs/FUTURE_ROADMAP_AND_SCALING.md`](./docs/FUTURE_ROADMAP_AND_SCALING.md).
