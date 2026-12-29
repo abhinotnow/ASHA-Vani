@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7526618935253766145/"><strong>Watch Demo Video</strong></a> ·
+  <a href="https://asha-vani-h9zr.onrender.com/"><strong>Open Live App</strong></a> ·
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7526618935253766145/">Watch Demo Video</a> ·
+  <a href="https://asha-vani-h9zr.onrender.com/docs">API Docs</a> ·
   <a href="./ASHA-Vani_Solution_Pitch_A4.pdf">One-Page Pitch (PDF)</a> ·
-  <a href="#what-a-call-looks-like">Sample Call</a> ·
-  <a href="#how-it-fits-together">Architecture</a> ·
   <a href="#run-locally">Run Locally</a>
 </p>
 
@@ -24,12 +24,12 @@
 </p>
 
 <p align="center">
-  <a href="./ASHA-Vani_Solution_Pitch_A4.pdf">
-    <img src="./ASHA-Vani_Solution_Pitch.png" alt="ASHA-Vani One-Page Solution Pitch" width="760" />
+  <a href="https://asha-vani-h9zr.onrender.com/">
+    <img src="./docs/images/workspace.jpg" alt="ASHA-Vani Furrow PHC Register and Nokia Feature-Phone Simulator" width="840" />
   </a>
 </p>
 
-> **Note on live phone calling:** Real phone-number dialing (via Exotel) is currently offline because our hackathon telephony trial expired. The full web workspace—a simulated Nokia handset paired with the live clinic dashboard—still runs end-to-end with your browser mic, keypad, or typed input.
+> Free Render instance may take ~30s to wake on first load. Real phone-number dialing (Exotel) is offline after our hackathon telephony trial expired—use the simulated Nokia handset with your mic, keypad, or typed input.
 
 ---
 
@@ -46,6 +46,15 @@ Building a voice demo is easy; making one safe enough for rural maternal screeni
 1. **You cannot let an LLM make medical decisions.** Language models are great at understanding messy, code-mixed speech (*"BP dedh sau by pachhanave"* → `150/95`), and terrible at being trusted with clinical thresholds. We split the job strictly: **the LLM only extracts facts; deterministic Python rules decide risk.** If a reading is impossible (like blood pressure `95/150`), the system refuses to guess or silently swap the numbers—it clears both values and asks her to repeat them.
 2. **Real rural phone calls are noisy and echo-prone.** On cheap phones and speakerphones, the system's own spoken replies bleed right back into the microphone and trigger fake turns. We built a half-duplex audio gate that mutes incoming mic audio while the system is speaking (plus a 200 ms tail buffer) and tracks voice energy so workers aren't cut off when they pause mid-sentence.
 3. **Workers speak mixed languages and share phones.** Registered callers are greeted by name in their own language automatically via caller ID. If someone calls from an unknown or shared phone, the system opens with a trilingual greeting (*"Namaste! Vanakkam! Namaskaram!"*), asks for her 3-digit worker ID, auto-detects her language, and lets her switch languages anytime by pressing `9` on the keypad.
+
+---
+
+<p align="center">
+  <a href="./ASHA-Vani_Solution_Pitch_A4.pdf">
+    <img src="./ASHA-Vani_Solution_Pitch.png" alt="ASHA-Vani One-Page Solution Pitch" width="760" />
+  </a><br />
+  <sub>One-page overview (click for A4 PDF)</sub>
+</p>
 
 ---
 
@@ -69,6 +78,10 @@ Here is an actual 3-turn trace through the pipeline (running offline with zero e
 3. **Worker confirms (Turn 3):**
    > *"Haan bilkul sahi hai"*
    - The record flips from **`UNVERIFIED`** to **`VERIFIED`** on the clinic dashboard, and the system asks if she has another patient to log on the same call.
+
+<p align="center">
+  <img src="./docs/images/register-book.jpg" alt="ASHA-Vani PHC Register Book showing Critical, Urgent, and Routine triage rows" width="820" />
+</p>
 
 ---
 
